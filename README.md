@@ -36,6 +36,7 @@ As final words, **Pampa** supports [PostgreSQL](https://www.postgresql.org) and 
 11. [Elastic Workers Assignation](#11-elastic-workers-assignation)
 12. [Reporting](#12-reporting)
 13. [Stand Alone Processes](#13-stand-alone-processes)
+14. [Automated Tests](#14-automated-tests)
 
 ## 1. Installation
 
@@ -721,4 +722,36 @@ BlackStack::Pampa.run_stand_alone({
     end, 
 })
 ```
+
+## 14. Automated Tests
+
+This repository includes an automated end-to-end test suite at `test/integration/dispatcher_worker_e2e_test.rb`.
+
+The suite validates:
+
+- database creation and teardown for each test;
+- schema initialization and seed loading;
+- real execution of `examples/dispatcher.rb` and `examples/worker.rb` as OS processes;
+- data correctness after processing;
+- a two-jobs pipeline where only odd numbers are submitted by a second job.
+
+### Requirements
+
+- Ruby available in your path;
+- PostgreSQL server running locally;
+- PostgreSQL CLI tools in path: `psql`, `createdb`, `dropdb`;
+- local PostgreSQL role `pampa` with password `pampa`.
+
+### Run the tests
+
+From the project root:
+
+```bash
+ruby -Ilib test/integration/dispatcher_worker_e2e_test.rb
+```
+
+### Notes
+
+- Each test creates a temporary database named `pampa_test_*` and drops it on teardown.
+- Dispatcher and worker are started and stopped automatically by the test harness.
 
