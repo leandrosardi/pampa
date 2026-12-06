@@ -1,6 +1,6 @@
 Gem::Specification.new do |s|
   s.name        = 'pampa'
-  s.version     = '2.1.5'
+  s.version     = '2.1.6'
   s.date        = '2024-08-03'
   s.summary     = "Ruby library for async & distributed computing, supporting dynamic reconfiguration, distribution of the computation jobs, error handling, job-retry and fault tolerance, and fast (non-direct) communication to ensure real-time capabilities."
   s.description = "Pampa is a Ruby library for async & distributing computing providing the following features:
