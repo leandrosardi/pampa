@@ -10,7 +10,7 @@
 - error handling, job-retry, and fault tolerance;
 - fast (non-direct) communication to ensure real-time capabilities.
 
-The **Pampa** framework may be widely used for:
+The **Pampa** framework may be used for:
 
 - large scale web scraping with what we call a "bot-farm";
 - payments processing for large-scale eCommerce websites;
