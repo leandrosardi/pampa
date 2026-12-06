@@ -19,7 +19,7 @@ The **Pampa** framework may be widely used for:
 
 and any other tasks that require a virtually infinite amount of CPU computing and memory resources.
 
-As a final words, **Pampa** supports [PostrgreSQL](https://www.postgresql.org) and [CockroachDB](https://www.cockroachlabs.com), and it has been tested on [Ubuntu 18.04](https://releases.ubuntu.com/18.04/) and [Ruby 3.1.2p20](https://www.ruby-lang.org/en/news/2022/04/12/ruby-3-1-2-released/).
+As final words, **Pampa** supports [PostgreSQL](https://www.postgresql.org) and [CockroachDB](https://www.cockroachlabs.com), and it has been tested on [Ubuntu 22.04](https://releases.ubuntu.com/22.04/) and [Ruby 3.1.2p20](https://www.ruby-lang.org/en/news/2022/04/12/ruby-3-1-2-released/).
 
 **Outline**
 
@@ -53,7 +53,7 @@ Create a new file `~/config.rb` where you will define your **cluster**, **jobs**
 touch ~/config.rb
 ```
 
-Additionally, you may want to add the path `~` to your the environment varaible `RUBYLIB`, in order to require the `config.rb` file from your Ruby code.
+Additionally, you may want to add the path `~` to the environment variable `RUBYLIB`, in order to require the `config.rb` file from your Ruby code.
 
 ```bash
 export RUBYLIB=~
@@ -67,7 +67,7 @@ As a first step, you have to define a **cluster** of **workers**.
 
 - Each **worker** is a process running on a **node**.
 
-The code below define your computer as a **node** of 10 **workers**. 
+The code below defines your computer as a **node** of 2 **workers**. 
 
 Add this code to your `config.rb` file:
 
@@ -78,7 +78,7 @@ BlackStack::Pampa.add_nodes(
     {
       :name => 'local',
       # setup SSH connection parameters
-      :net_remote_ip => '127.0.0.1',  
+      :ip => '127.0.0.1',
       :ssh_username => '<your ssh username>', # example: root
       :ssh_port => 22,
       :ssh_password => '<your ssh password>',
@@ -160,6 +160,36 @@ And you have to insert some seed data too.
 
 [Here is the PostgreSQL script you have to run the example in this tutorial](https://github.com/leandrosardi/pampa/blob/master/examples/demo.sql).
 
+For a reproducible local demo, this repository also includes a tested configuration file at `examples/config.local.rb`.
+
+### Local Quickstart (Tested)
+
+If you want to run the demo exactly with the files in this repository:
+
+1. Create a local role and database:
+
+```bash
+psql -d postgres -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='pampa') THEN CREATE ROLE pampa LOGIN PASSWORD 'pampa'; END IF; END \$\$;"
+createdb pampa_demo
+psql -d postgres -c "ALTER DATABASE pampa_demo OWNER TO pampa;"
+```
+
+2. Load the sample table and seed data:
+
+```bash
+psql -d pampa_demo -f examples/demo.sql
+```
+
+3. Run dispatcher and worker in separate terminals:
+
+```bash
+ruby -Ilib examples/dispatcher.rb config=examples/config.local.rb delay=0 log=no
+```
+
+```bash
+ruby -Ilib examples/worker.rb config=examples/config.local.rb id=local.1 delay=0 log=no
+```
+
 ## 6. Connect To Your Database
 
 In order to operate with the table `numbers`, you have to connect **Pampa** to your database.
@@ -197,7 +227,7 @@ require 'pampa/dispatcher'
 
 **Step 3:** Run the dispatcher.
 
-Run the command below on your `local` node in order to run your worker.
+Run the command below on your `local` node in order to run your dispatcher.
 
 ```
 export RUBYLIB=~/
@@ -212,13 +242,13 @@ ruby ~/dispatcher.rb
 ruby ~/dispatcher.rb delay=30
 ```
 
-2. **config:** Be default, `dispatcher.rb` will `require 'config.rb'`. That is why you have to execute `export RUBYLIB=~/` before running the dispatcher. Though, you can define a custom location of the configuration file too.
+2. **config:** By default, `dispatcher.rb` will `require 'config.rb'`. That is why you have to execute `export RUBYLIB=~/` before running the dispatcher. Though, you can define a custom location of the configuration file too.
 
 ```
 ruby ~/dispatcher.rb config=~/foo/config.rb
 ```
 
-3. **db:** Use this parameters to choose a database driver. The supported values are: `postgres`, `crdb`. By default, it is: `postgres`.
+3. **db:** Use this parameter to choose a database driver. The supported values are: `postgres`, `crdb`. By default, it is: `postgres`.
 
 ```
 ruby ~/dispatcher.rb db=crdb
@@ -262,7 +292,7 @@ BlackStack::Pampa.set_snippets({
 
 ## 8. Running Workers
 
-The **worker** will run an infineet loop, processing all assigned tasks at each iteration of such a loop. 
+The **worker** will run an infinite loop, processing all assigned tasks at each iteration of such a loop. 
 
 **Step 1:** Create a new file `worker.rb` file.
 
@@ -282,7 +312,7 @@ Run the command below on your `local` node in order to run your worker.
 
 ```
 export RUBYLIB=~/
-ruby ~/worker.rb id=localhost.1
+ruby ~/worker.rb id=local.1
 ```
 
 **Parameters:**
@@ -290,25 +320,25 @@ ruby ~/worker.rb id=localhost.1
 1. **delay:** You may set the delay in seconds between iterations:
 
 ```
-ruby ~/worker.rb id=localhost.1 delay=30
+ruby ~/worker.rb id=local.1 delay=30
 ```
 
-2. **config:** Be default, `worker.rb` will `require 'config.rb'`. That is why you have to execute `export RUBYLIB=~/` before running the dispatcher. Though, you can define a custom location of the configuration file too.
+2. **config:** By default, `worker.rb` will `require 'config.rb'`. That is why you have to execute `export RUBYLIB=~/` before running the worker. Though, you can define a custom location of the configuration file too.
 
 ```
-ruby ~/worker.rb id=localhost.1 config=~/foo/config.rb
+ruby ~/worker.rb id=local.1 config=~/foo/config.rb
 ```
 
-3. **db:** Use this parameters to choose a database driver. The supported values are: `postgres`, `crdb`. By default, it is: `postgres`.
+3. **db:** Use this parameter to choose a database driver. The supported values are: `postgres`, `crdb`. By default, it is: `postgres`.
 
 ```
-ruby ~/worker.rb id=localhost.1 db=crdb
+ruby ~/worker.rb id=local.1 db=crdb
 ```
 
 4. **log:** Use this parameter to indicate the process to write the log in the file `./worker.#{id}.log` or not. The default value is `yes`.
 
 ```
-ruby ~/worker.rb id=localhost.1 log=no
+ruby ~/worker.rb id=local.1 log=no
 ```
 
 **Code Snippets:**
@@ -320,7 +350,7 @@ Add a code like this in your `config.rb` file.
 ```ruby
 # Pampa Code Snippets
 BlackStack::Pampa.set_snippets({
-  :dispatcher_function => Proc.new do |l, *args|
+  :worker_function => Proc.new do |l, *args|
     initialize_scraper()
   end,
 })
@@ -331,7 +361,7 @@ You can also pass a logger to the snippet.
 ```ruby
 # Pampa Code Snippets
 BlackStack::Pampa.set_snippets({
-  :dispatcher_function => Proc.new do |l, *args|
+  :worker_function => Proc.new do |l, *args|
     l = BlackStack::DummyLogger.new(nil) if l.nil?
 
     l.logs 'Initializing scraper... '
@@ -419,7 +449,7 @@ BlackStack::Pampa.add_job({
   :max_assigned_workers => 5, 
   
   :processing_function => Proc.new do |task, l, job, worker, *args|
-    # TODO: Run a post call here, to subit the record.
+    # TODO: Run a POST call here, to submit the record.
   end,
 
   # write a snippet for selecting records to dispatch.
@@ -433,7 +463,7 @@ BlackStack::Pampa.add_job({
 
       AND odd_checking_end_time IS NOT NULL               -- record that have been checked
       AND COALESCE(odd_checking_success, FALSE) = TRUE    -- record that have been checked successfully
-      AND COALESCE(id_odd, FALSE) = TRUE                  -- only submit odd values
+      AND COALESCE(is_odd, FALSE) = TRUE                  -- only submit odd values
 
       ORDER BY odd_checking_end_time DESC                 -- submit records in the order they have been checked
       LIMIT #{n}                                          -- don't dispatch more than n records at the time
@@ -503,7 +533,7 @@ BlackStack::Pampa.add_job({
 
 - Every 5 minutes you want to check if a list of websites are online.
 - You want to trace the CPU usage of a pool of servers.
-- You want to keep mirroring infromation between databases.
+- You want to keep mirroring information between databases.
 
 ## 11. Elastic Workers Assignation
 
@@ -511,13 +541,13 @@ The **dispatcher** process not only assign **tasks** to **workers**, but it also
 
 When you define a job, 
 
-- use the parameter `:max_pending_tasks` to tell the dispatcher when it should assign more workers for this job. If the number of pending task is higer than `:max_pending_tasks`, the dispatcher will scale the number of assigned workers;
+- use the parameter `:max_pending_tasks` to tell the dispatcher when it should assign more workers for this job. If the number of pending tasks is higher than `:max_pending_tasks`, the dispatcher will scale the number of assigned workers;
 
 - but also use the parameter `:max_assigned_workers` to prevent your job to monopolize the entire pool of workers and get in the way of other jobs if its number of pending tasks raises so high;
 
 and finally,
 
-- you can use the `:filter_worker_id` to define a regular expession to filter the workers that may be assigned for your job. E.g.: Use `/.*/` to allow any worker to be assigned, or use `/\.1$/` to allow the first worker in each node to be assigned only.
+- you can use the `:filter_worker_id` to define a regular expression to filter the workers that may be assigned for your job. E.g.: Use `/.*/` to allow any worker to be assigned, or use `/\.1$/` to allow the first worker in each node to be assigned only.
 
 ## 12. Reporting
 
@@ -542,7 +572,7 @@ p j.pending.to_label
 p j.failed.to_label
 ```
 
-If you wrote snippets for either selecting or relaunching records, you may need to write sneeppets for the reporting methods too, in order to make their numbers congruent.
+If you wrote snippets for either selecting or relaunching records, you may need to write snippets for the reporting methods too, in order to make their numbers congruent.
 
 ```ruby
 # define the job
@@ -633,7 +663,7 @@ _(this feature is pending to develop)_
 # setup nodes (computers) where to launch
 n = BlackStack::Pampa.add_nodes([{
     # setup SSH connection parameters
-    :net_remote_ip => '54.160.137.218',  
+    :ip => '54.160.137.218',
     :ssh_username => 'ubuntu',
     :ssh_port => 22,
     :ssh_private_key_file => './plank.pem',
@@ -655,7 +685,7 @@ n = BlackStack::Pampa.add_nodes([{
 
 Pampa provides a standard framework for running stand-alone processes too.
 
-Use the function `run_stand_alone` for processing recursivelly, every some seconds.
+Use the function `run_stand_alone` for processing recursively, every few seconds.
 
 **Example:**
 
@@ -674,14 +704,14 @@ BlackStack::Pampa.run_stand_alone({
             l.log 'Hello, World!'
 
             l.log "1. Executing this process recursively, with a timeframe of #{DELAY} seconds between the starting of each one."
-            l.log "2. If an execution takes more than #{DELAY} seconds, the next execution will start immediatelly."
+            l.log "2. If an execution takes more than #{DELAY} seconds, the next execution will start immediately."
             l.log "3. If an error occurs, the process will stop. So be sure to catch all exceptions here."
 
             # your code here
 
         rescue => e
             l.logf "Error: #{e.to_console.red}"
-        # CTRL+C will be catched here
+        # CTRL+C will be caught here
         rescue Interrupt => e
             l.logf "Interrupted".red
             exit(0)

@@ -99,6 +99,10 @@ module BlackStack
           # get the job this worker is working with
           BlackStack::Pampa.jobs.each { |job|
             l.logs "job #{job.name}... "
+              l.logs("Gettting assigned workers... ") 
+              assigned = BlackStack::Pampa.workers.select { |worker| worker.attached && worker.assigned_job.to_s == job.name.to_s }
+              l.logf "done ".green + " (#{assigned.size.to_s.blue})"
+
               # get attached and unassigned workers 
               l.logs "Getting attached and unassigned workers... "
               workers = BlackStack::Pampa.workers.select { |w| w.attached && w.assigned_job.nil? }
@@ -107,68 +111,62 @@ module BlackStack
               l.logs "Getting workers that match the filter... "
               workers = workers.select { |w| w.id =~ job.filter_worker_id }
               l.logf "done".green + " (#{workers.size.to_s.blue})"
-              # if theere are workers
-              if workers.size > 0
-                l.logs("Gettting assigned workers... ") 
-                assigned = BlackStack::Pampa.workers.select { |worker| worker.attached && worker.assigned_job.to_s == job.name.to_s }
-                l.logf "done ".green + " (#{assigned.size.to_s.blue})"
 
-                l.logs("Getting total pending (pending) tasks... ")
-                pendings = job.pending
-                l.logf "done".green + " (#{pendings.to_s.blue})"
+              l.logs("Getting total pending tasks... ")
+              pending_tasks = job.pending.to_i
+              l.logf "done".green + " (#{pending_tasks.to_s.blue})"
 
-                l.logs("0 pending tasks?.... ")
-                if pendings.size == 0
+              l.logs("0 pending tasks?.... ")
+              if pending_tasks == 0
+                l.logf "yes".green
+
+                l.logs("Unassigning all assigned workers... ")
+                assigned.each { |w|
+                  l.logs("Unassigning worker... ")
+                  w.assigned_job = nil
+                  workers << w # add worker back to the list of unassigned
+                  l.logf "done".green + " (#{w.id.to_s.blue})"
+                }
+                l.logf 'done'.green
+              else
+                l.logf "no".red
+
+                l.logs("Under :max_pending_tasks (#{job.max_pending_tasks}) and more than 1 assigned workers ?... ")
+                if pending_tasks < job.max_pending_tasks && assigned.size > 1
                   l.logf "yes".green
 
-                  l.logs("Unassigning all assigned workers... ")
-                  assigned.each { |w|
+                  while assigned.size > 1
                     l.logs("Unassigning worker... ")
+                    w = assigned.pop # TODO: find a worker with no pending tasks
                     w.assigned_job = nil
-                    workers << w # add worker back to the list of unassigned
+                    workers << w # add worker back to the array of unassigned workers
                     l.logf "done".green + " (#{w.id.to_s.blue})"
-                  }
-                  l.logf 'done'.green
+                  end
                 else
                   l.logf "no".red
 
-                  l.logs("Under :max_pending_tasks (#{job.max_pending_tasks}) and more than 1 assigned workers ?... ")
-                  if pendings.size < job.max_pending_tasks && assigned.size > 1
-                    l.logf "yes".green
-
-                    while assigned.size > 1
-                      l.logs("Unassigning worker... ")
-                      w = assigned.pop # TODO: find a worker with no pending tasks
-                      w.assigned_job = nil
-                      workers << w # add worker back to the array of unassigned workers
-                      l.logf "done".green + " (#{w.id.to_s.blue})"
-                    end
+                  l.logs("Over :max_assigned_workers (#{job.max_assigned_workers.to_s.blue}) and more than 1 assigned workers?... ")
+                  if assigned.size >= job.max_assigned_workers && assigned.size > 1
+                    l.logf("yes".green)
                   else
-                    l.logf "no".red
+                    l.logf("no".red)
 
-                    l.logs("Over :max_assigned_workers (#{job.max_assigned_workers.to_s.blue}) and more than 1 assigned workers?... ")
-                    if assigned.size >= job.max_assigned_workers && assigned.size > 1
-                      l.logf("yes".green)
-                    else
-                      l.logf("no".red)
-
-                      i = assigned.size
-                      while i < job.max_assigned_workers
-                        i += 1
-                        l.logs("Assigning worker... ")
-                        w = workers.pop
-                        if w.nil?
-                          l.logf("no more workers".yellow)
-                          break
-                        else
-                          w.assigned_job = job.name.to_sym
-                          l.logf "done".green + " (#{w.id.to_s.blue})"
-                        end
-                      end # while i < job.max_assigned_workers
-                    end # if assigned.size >= job.max_assigned_workers && assigned.size > 0
-                  end # if pendings.size < job.max_pending_tasks && assigned.size > 1
-                end # if pendings.size == 0
-              end # if workers.size > 0
+                    i = assigned.size
+                    while i < job.max_assigned_workers
+                      i += 1
+                      l.logs("Assigning worker... ")
+                      w = workers.pop
+                      if w.nil?
+                        l.logf("no more workers".yellow)
+                        break
+                      else
+                        w.assigned_job = job.name.to_sym
+                        l.logf "done".green + " (#{w.id.to_s.blue})"
+                      end
+                    end # while i < job.max_assigned_workers
+                  end # if assigned.size >= job.max_assigned_workers && assigned.size > 0
+                end # if pending_tasks < job.max_pending_tasks && assigned.size > 1
+              end # if pending_tasks == 0
             l.logf 'done'.green
           }
         end # def self.stretch()
@@ -223,7 +221,7 @@ module BlackStack
                     # get the job this worker is assigned to
                     job = BlackStack::Pampa.jobs.select { |j| j.name.to_s == worker.assigned_job.to_s }.first
                     if job.nil?
-                      l.logf("job #{job.name} not found".red)
+                      l.logf("job #{worker.assigned_job} not found".red)
                     else
                       l.logf("done".green + " (#{job.run_dispatch(worker).to_s.blue})")
                     end

@@ -46,7 +46,7 @@ PARSER = BlackStack::SimpleCommandLineParser.new(
 )
 
 # create logger
-l = PARSER.value('log') ? BlackStack::LocalLogger.new("worker.#{PARSER.value('id')}.log") : BlackStack::BaseLogger.new(nil)
+l = PARSER.value('log') ? BlackStack::LocalLogger.new("worker.#{PARSER.value('id')}.log") : BlackStack::DummyLogger.new(nil)
 
 # assign logger to pampa
 BlackStack::Pampa.set_logger(l)

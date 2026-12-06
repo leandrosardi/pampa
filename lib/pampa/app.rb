@@ -41,7 +41,7 @@ PARSER = BlackStack::SimpleCommandLineParser.new(
 )
 
 # create logger
-l = PARSER.value('log') ? BlackStack::LocalLogger.new('app.log') : BlackStack::BaseLogger.new(nil)
+l = PARSER.value('log') ? BlackStack::LocalLogger.new('app.log') : BlackStack::DummyLogger.new(nil)
 
 #
 # load config file
