@@ -1,7 +1,7 @@
 
 ![Gem version](https://img.shields.io/gem/v/pampa) ![Gem downloads](https://img.shields.io/gem/dt/pampa)
 
-# Pampa - Async & Distributed Data Processing
+# Pampa - Async & Distributed Tasks Processing
 
 **Pampa** is a Ruby library for async & distributed computing, providing the following features:
 
@@ -14,7 +14,7 @@ The **Pampa** framework may be widely used for:
 
 - large scale web scraping with what we call a "bot-farm";
 - payments processing for large-scale eCommerce websites;
-- reports generation for highly demanded SaaS platforms;
+- offlines proceses (e.g.: reports generation) for highly demanded SaaS platforms;
 - heavy mathematical model computing;
 
 and any other tasks that require a virtually infinite amount of CPU computing and memory resources.
